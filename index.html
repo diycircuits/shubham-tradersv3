@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHUBHAM TRADERS - Professional ERP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; height: 100vh; overflow: hidden; display: flex; }
+        .sidebar { width: 280px; background: #0f172a; color: white; display: flex; flex-direction: column; transition: 0.3s; z-index: 50; }
+        .nav-link { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-radius: 12px; color: #94a3b8; transition: 0.2s; margin-bottom: 4px; cursor: pointer; border: none; background: transparent; width: 100%; text-align: left; font-weight: 600; }
+        .nav-link:hover { background: #1e293b; color: white; }
+        .nav-link.active { background: #2563eb; color: white; box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.2); }
+        .nav-link.active-sale { background: #10b981; color: white; box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.2); }
+        .nav-link.active-purchase { background: #f97316; color: white; box-shadow: 0 10px 15px -3px rgba(249, 115, 22, 0.2); }
+        .main-content { flex: 1; overflow-y: auto; padding: 32px; scroll-behavior: smooth; }
+        .glass-card { background: white; border-radius: 20px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        input, select, textarea { border: 1.5px solid #e2e8f0; padding: 10px 14px; border-radius: 10px; width: 100%; outline: none; transition: 0.2s; background: #fdfdfd; font-weight: 600; font-size: 14px; }
+        input:focus, select:focus, textarea:focus { border-color: #2563eb; background: white; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        @media print {
+            .no-print { display: none !important; }
+            .main-content { padding: 0 !important; margin: 0 !important; overflow: visible !important; }
+            body { background: white !important; }
+            #invoice-print-area { box-shadow: none !important; border: none !important; padding: 0 !important; margin: 0 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar no-print p-6">
+        <div class="mb-10 text-center">
+            <h1 class="text-2xl font-black italic tracking-tighter text-blue-500 uppercase leading-none">Shubham</h1>
+            <h1 class="text-xl font-bold tracking-[0.2em] text-white leading-none uppercase">Traders</h1>
+            <p class="text-[10px] text-slate-500 mt-3 font-bold uppercase italic border-t border-slate-800 pt-2 tracking-widest">Nagpur Wholesale</p>
+        </div>
+
+        <nav class="flex-grow space-y-1">
+            <button onclick="showPage('dashboard')" id="link-dashboard" class="nav-link active"><i class="fas fa-chart-line"></i> Dashboard</button>
+            <button onclick="showPage('sales')" id="link-sales" class="nav-link"><i class="fas fa-shopping-cart"></i> Selling Invoice</button>
+            <button onclick="showPage('purchase')" id="link-purchase" class="nav-link"><i class="fas fa-truck"></i> Purchase Invoice</button>
+            <button onclick="showPage('inventory')" id="link-inventory" class="nav-link"><i class="fas fa-boxes"></i> Inventory Stock</button>
+            <button onclick="showPage('staff')" id="link-staff" class="nav-link"><i class="fas fa-users"></i> Staff Salary</button>
+        </nav>
+
+        <div class="mt-auto space-y-4 pt-6 border-t border-slate-800">
+            <button onclick="toggleLang()" class="w-full py-2.5 bg-slate-800 rounded-xl text-xs font-bold hover:bg-slate-700 transition flex items-center justify-center gap-2">
+                <i class="fas fa-language"></i> <span id="lang-btn-text">Switch to हिन्दी</span>
+            </button>
+            <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest text-center">Rahul Warade (Nagpur)</p>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content no-scrollbar">
+        
+        <!-- DASHBOARD -->
+        <div id="page-dashboard" class="page-view animate-in fade-in duration-500 space-y-8">
+            <header class="flex justify-between items-center">
+                <h2 class="text-3xl font-black text-slate-900 italic uppercase tracking-tight" data-en="Dashboard" data-hi="डैशबोर्ड">Dashboard</h2>
+                <button onclick="exportCSV('sales')" class="bg-green-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-green-700 shadow-lg flex items-center gap-2">
+                    <i class="fas fa-file-excel"></i> Export CSV
+                </button>
+            </header>
+
+            <div class="grid grid-cols-4 gap-6">
+                <div class="glass-card p-6 border-l-8 border-green-500">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1" data-en="Total Sales" data-hi="कुल बिक्री">Total Sales</p>
+                    <p id="sum-sales" class="text-2xl font-black text-green-600 italic">₹0</p>
+                </div>
+                <div class="glass-card p-6 border-l-8 border-orange-500">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1" data-en="Total Purchase" data-hi="कुल खरीद">Total Purchase</p>
+                    <p id="sum-purchase" class="text-2xl font-black text-orange-600 italic">₹0</p>
+                </div>
+                <div class="glass-card p-6 border-l-8 border-blue-500">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1" data-en="Net Balance" data-hi="नकद बैलेंस">Net Balance</p>
+                    <p id="sum-cash" class="text-2xl font-black text-blue-600 italic">₹0</p>
+                </div>
+                <div class="glass-card p-6 border-l-8 border-purple-500">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1" data-en="Staff Paid" data-hi="स्टाफ पेमेंट">Staff Paid</p>
+                    <p id="sum-staff" class="text-2xl font-black text-purple-600 italic">₹0</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-6">
+                <div class="col-span-8 glass-card p-8">
+                    <h3 class="font-bold text-slate-400 uppercase text-[10px] tracking-widest mb-6 italic border-b pb-4">Recent Invoices</h3>
+                    <div id="recent-log" class="space-y-4"></div>
+                </div>
+                <div class="col-span-4 glass-card p-8">
+                    <h3 class="font-bold text-slate-400 uppercase text-[10px] tracking-widest mb-6 italic border-b pb-4">Low Stock Alerts</h3>
+                    <div id="stock-alerts" class="space-y-5"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SELLING INVOICE -->
+        <div id="page-sales" class="page-view hidden animate-in slide-in-from-bottom duration-500 space-y-6">
+            <header class="flex justify-between items-center no-print">
+                <h2 class="text-2xl font-black text-green-600 italic uppercase" data-en="Selling Invoice" data-hi="बिक्री इनवॉइस">Selling Invoice</h2>
+                <button onclick="addNew('customers')" class="bg-blue-50 text-blue-600 px-4 py-2 rounded-xl text-xs font-black hover:bg-blue-100 flex items-center gap-2 italic">
+                    <i class="fas fa-user-plus"></i> + ADD NEW PARTY
+                </button>
+            </header>
+
+            <div class="grid grid-cols-12 gap-8">
+                <div class="col-span-4 space-y-5 no-print">
+                    <div class="glass-card p-6 space-y-4 border-t-8 border-green-500">
+                        <select id="s-client-select" class="font-bold uppercase"></select>
+                        <div class="bg-green-50/50 p-5 rounded-2xl border border-green-100 space-y-4">
+                            <select id="s-item-select" class="bg-white border-none"></select>
+                            <label class="text-[9px] font-black text-green-600 uppercase tracking-widest italic block ml-1">Vazan (Auto Dot & Space)</label>
+                            <textarea id="s-weights-input" rows="3" class="bg-white border-none text-sm font-bold tracking-widest" placeholder="Type weights like 715 720..." oninput="handleSmartWeightEntry(this)"></textarea>
+                            <div class="grid grid-cols-2 gap-3">
+                                <input id="s-rate-input" type="number" step="0.01" class="bg-white border-none" placeholder="Rate / Bhav">
+                                <div class="bg-white px-3 py-2 rounded-xl text-[10px] flex flex-col justify-center border-none">
+                                    <span class="text-slate-400 font-bold uppercase">Auto Bardana</span>
+                                    <span id="s-auto-bardana-display" class="font-black text-red-500">0 Kg</span>
+                                </div>
+                            </div>
+                            <button onclick="addToCart('sales')" class="w-full py-3 bg-green-600 text-white rounded-xl font-black italic shadow-lg hover:bg-green-700 transition active:scale-95 uppercase">+ Add to cart</button>
+                        </div>
+                        <div class="grid grid-cols-1 gap-3">
+                            <input id="s-packing-input" type="number" oninput="updateBillTotals('sales')" class="border-dashed" placeholder="Packing Charges (₹)">
+                            <input id="s-bhada-input" type="number" oninput="updateBillTotals('sales')" class="border-dashed" placeholder="Bhada / Freight (₹)">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-span-8 flex flex-col gap-4">
+                    <div id="sales-print-area" class="glass-card bg-white p-12 shadow-xl border-2 border-slate-100 min-h-[700px] relative">
+                        <div class="text-center mb-10"><h2 class="text-2xl font-bold border-2 border-green-600 text-green-600 inline-block px-12 py-2 tracking-[0.3em] uppercase">Selling Invoice</h2></div>
+                        <div class="flex justify-between mb-8 text-[11px] font-bold uppercase italic text-slate-600">
+                            <div><p>To: <span id="s-bill-client" class="text-lg text-slate-900 underline underline-offset-4 decoration-2">Walking Party</span></p><p>Place: NAGPUR</p></div>
+                            <div class="text-right"><p>Date: <span id="s-bill-date"></span></p><p>Br: SELF</p></div>
+                        </div>
+                        <table class="w-full text-left text-[11px] mb-8 border-t-2 border-b-2 border-green-600">
+                            <thead><tr class="border-b border-green-600 uppercase text-green-700"><th class="py-3 px-2">Particulars</th><th class="py-3 px-2 text-center">Qty</th><th class="py-3 px-2 text-center">Net.Wt.</th><th class="py-3 px-2 text-center">Rate</th><th class="py-3 px-2 text-right">Amount</th><th class="no-print"></th></tr></thead>
+                            <tbody id="sales-cart-body" class="font-bold text-slate-700 divide-y divide-slate-50"></tbody>
+                        </table>
+                        <div class="flex justify-end"><div class="w-64 space-y-2 text-[11px] font-bold border-t border-slate-200 pt-4">
+                            <div class="flex justify-between px-2 uppercase text-slate-400"><span>Sub-Total:</span><span id="s-sub-total">₹0.00</span></div>
+                            <div class="flex justify-between px-2 uppercase text-slate-500"><span>Packing Charges (+):</span><span id="s-packing-total">₹0.00</span></div>
+                            <div class="flex justify-between px-2 uppercase text-slate-500"><span>Gadi Bhada (+):</span><span id="s-bhada-total">₹0.00</span></div>
+                            <div class="flex justify-between items-center bg-green-600 text-white p-3 rounded-lg mt-4 italic shadow-lg"><span>GRAND TOTAL:</span><span id="s-grand-total" class="text-xl">₹0.00</span></div>
+                        </div></div>
+                        <div id="sales-notes" class="mt-10 text-[9px] font-bold italic text-slate-400"></div>
+                    </div>
+                    <div class="flex gap-4 no-print">
+                        <button onclick="finalizeBill('sales')" class="flex-grow flex items-center justify-center gap-3 py-5 bg-green-600 text-white rounded-2xl font-black uppercase italic shadow-2xl hover:bg-green-700 transition active:scale-[0.98]"><i class="fas fa-save"></i> Final Save & PDF</button>
+                        <button onclick="window.print()" class="flex-grow flex items-center justify-center gap-3 py-5 bg-slate-900 text-white rounded-2xl font-black uppercase italic shadow-2xl hover:bg-black transition"><i class="fas fa-print"></i> Print Bill</button>
+                        <button onclick="clearCart('sales')" class="px-8 py-5 bg-white text-red-500 rounded-2xl font-bold uppercase border-2 border-red-50 transition hover:bg-red-50">Clear</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PURCHASE INVOICE -->
+        <div id="page-purchase" class="page-view hidden animate-in slide-in-from-bottom duration-500 space-y-6">
+            <header class="flex justify-between items-center no-print">
+                <h2 class="text-2xl font-black text-orange-600 italic uppercase" data-en="Purchase Invoice" data-hi="खरीद इनवॉइस">Purchase Invoice</h2>
+                <button onclick="addNew('merchants')" class="bg-orange-50 text-orange-600 px-4 py-2 rounded-xl text-xs font-black hover:bg-blue-100 flex items-center gap-2 italic">
+                    <i class="fas fa-user-plus"></i> + ADD NEW MERCHANT
+                </button>
+            </header>
+
+            <div class="grid grid-cols-12 gap-8">
+                <div class="col-span-4 space-y-5 no-print">
+                    <div class="glass-card p-6 space-y-4 border-t-8 border-orange-500">
+                        <select id="p-merchant-select" class="font-bold uppercase"></select>
+                        <div class="bg-orange-50/50 p-5 rounded-2xl border border-orange-100 space-y-4">
+                            <select id="p-item-select" class="bg-white border-none"></select>
+                            <label class="text-[9px] font-black text-orange-600 uppercase tracking-widest italic block ml-1">Vazan (Auto Dot & Space)</label>
+                            <textarea id="p-weights-input" rows="3" class="bg-white border-none text-sm font-bold tracking-widest" placeholder="Nag-wise weights..." oninput="handleSmartWeightEntry(this)"></textarea>
+                            <div class="grid grid-cols-2 gap-3">
+                                <input id="p-rate-input" type="number" step="0.01" class="bg-white border-none" placeholder="Rate">
+                                <div class="bg-white px-3 py-2 rounded-xl text-[10px] flex flex-col justify-center border-none">
+                                    <span class="text-slate-400 font-bold uppercase">Auto Bardana</span>
+                                    <span id="p-auto-bardana-display" class="font-black text-red-500">0 Kg</span>
+                                </div>
+                            </div>
+                            <button onclick="addToCart('purchase')" class="w-full py-3 bg-orange-600 text-white rounded-xl font-black italic shadow-lg hover:bg-orange-700 transition active:scale-95 uppercase">+ Add to cart</button>
+                        </div>
+                        <div class="grid grid-cols-1 gap-3">
+                            <input id="p-other-input" type="number" oninput="updateBillTotals('purchase')" class="border-dashed" placeholder="Packing Charges (₹)">
+                            <input id="p-bhada-input" type="number" oninput="updateBillTotals('purchase')" class="border-dashed" placeholder="Bhada / Freight (₹)">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-span-8 flex flex-col gap-4">
+                    <div id="purchase-print-area" class="glass-card bg-white p-12 shadow-xl border-2 border-slate-100 min-h-[700px] relative">
+                        <div class="text-center mb-10"><h2 class="text-2xl font-bold border-2 border-orange-600 text-orange-600 inline-block px-12 py-2 tracking-[0.3em] uppercase">Purchase Invoice</h2></div>
+                        <div class="flex justify-between mb-8 text-[11px] font-bold uppercase italic text-slate-600">
+                            <div><p>Merchant: <span id="p-bill-merchant" class="text-lg text-slate-900 underline underline-offset-4 decoration-2">Merchant Name</span></p><p>Place: NAGPUR</p></div>
+                            <div class="text-right"><p>Date: <span id="p-bill-date"></span></p><p>Br: SELF</p></div>
+                        </div>
+                        <table class="w-full text-left text-[11px] mb-8 border-t-2 border-b-2 border-orange-600">
+                            <thead><tr class="border-b border-orange-600 uppercase text-orange-700"><th class="py-3 px-2">Particulars</th><th class="py-3 px-2 text-center">Qty</th><th class="py-3 px-2 text-center">Net.Wt.</th><th class="py-3 px-2 text-center">Rate</th><th class="py-3 px-2 text-right">Amount</th><th class="no-print"></th></tr></thead>
+                            <tbody id="purchase-cart-body" class="font-bold text-slate-700 divide-y divide-slate-50"></tbody>
+                        </table>
+                        <div class="flex justify-end"><div class="w-64 space-y-2 text-[11px] font-bold border-t border-slate-200 pt-4">
+                            <div class="flex justify-between px-2 uppercase text-slate-400"><span>Items Total:</span><span id="p-sub-total">₹0.00</span></div>
+                            <div class="flex justify-between px-2 uppercase text-slate-500"><span>Packing (+):</span><span id="p-other-total">₹0.00</span></div>
+                            <div class="flex justify-between px-2 uppercase text-slate-500"><span>Bhada (+):</span><span id="p-bhada-total">₹0.00</span></div>
+                            <div class="flex justify-between items-center bg-orange-600 text-white p-3 rounded-lg mt-4 italic shadow-lg"><span>GRAND TOTAL:</span><span id="p-grand-total" class="text-xl">₹0.00</span></div>
+                        </div></div>
+                        <div id="purchase-notes" class="mt-10 text-[9px] font-bold italic text-slate-400"></div>
+                    </div>
+                    <div class="flex gap-4 no-print">
+                        <button onclick="finalizeBill('purchase')" class="flex-grow flex items-center justify-center gap-3 py-5 bg-orange-600 text-white rounded-2xl font-black uppercase italic shadow-2xl hover:bg-orange-700 transition active:scale-[0.98]"><i class="fas fa-save"></i> Save Memo</button>
+                        <button onclick="window.print()" class="flex-grow flex items-center justify-center gap-3 py-5 bg-slate-900 text-white rounded-2xl font-black uppercase italic shadow-2xl hover:bg-black transition"><i class="fas fa-print"></i> Print</button>
+                        <button onclick="clearCart('purchase')" class="px-8 py-5 bg-white text-red-500 rounded-2xl font-bold uppercase border-2 border-red-50 transition hover:bg-red-50">Clear</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- INVENTORY -->
+        <div id="page-inventory" class="page-view hidden animate-in fade-in duration-500 space-y-8">
+            <header class="flex justify-between items-center">
+                <h2 class="text-3xl font-black text-slate-900 italic uppercase" data-en="Inventory Stock" data-hi="स्टॉक मैनेजमेंट">Inventory Stock</h2>
+                <button onclick="addNew('items')" class="bg-blue-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-blue-700 shadow-lg">+ New Item</button>
+            </header>
+            <div class="grid grid-cols-12 gap-8">
+                <div class="col-span-4 glass-card p-6 space-y-4">
+                    <h4 class="text-[10px] font-black text-blue-500 uppercase italic">Quick Stock Adjustment</h4>
+                    <select id="inv-i-select"></select>
+                    <div class="grid grid-cols-2 gap-3">
+                        <input id="inv-q-input" type="number" placeholder="Qty">
+                        <select id="inv-m-select"><option value="add">Add (+)</option><option value="sub">Sub (-)</option></select>
+                    </div>
+                    <button onclick="adjustInventory()" class="w-full py-3 bg-slate-900 text-white rounded-xl font-black uppercase italic tracking-widest hover:bg-black transition">Update Stock</button>
+                </div>
+                <div class="col-span-8 grid grid-cols-3 gap-4" id="inventory-grid"></div>
+            </div>
+        </div>
+
+        <!-- STAFF -->
+        <div id="page-staff" class="page-view hidden animate-in slide-in-from-right duration-500 space-y-6">
+            <header class="flex justify-between items-center">
+                <h2 class="text-3xl font-black text-purple-600 italic uppercase" data-en="Staff Payroll" data-hi="स्टाफ सैलरी">Staff Payroll</h2>
+            </header>
+            <div class="glass-card p-6 flex gap-4 items-end border-t-8 border-purple-500">
+                <div class="flex-grow grid grid-cols-3 gap-4">
+                    <div><label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Member</label><select id="st-n-select"></select></div>
+                    <div><label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Amount (₹)</label><input id="st-a-input" type="number" placeholder="₹ 0.00"></div>
+                    <div><label class="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Remark / Week</label><input id="st-r-input" type="text" placeholder="e.g. Week 1"></div>
+                </div>
+                <button onclick="submitSalary()" class="px-8 py-3 bg-purple-600 text-white rounded-xl font-black uppercase italic tracking-widest hover:bg-purple-700 shadow-lg active:scale-95 transition">Pay Staff</button>
+            </div>
+            <div class="glass-card overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50 text-[10px] font-black uppercase text-slate-400 border-b tracking-widest">
+                        <tr><th class="p-5">Name</th><th class="p-5">Paid</th><th class="p-5">Remark</th><th class="p-5 text-right">Date</th></tr>
+                    </thead>
+                    <tbody id="salary-body" class="font-bold divide-y divide-slate-50"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- RESET ACTION -->
+    <div class="fixed bottom-4 left-4 no-print opacity-20 hover:opacity-100 transition">
+        <button onclick="resetSystem()" class="p-3 bg-red-100 text-red-500 rounded-xl hover:bg-red-500 hover:text-white transition duration-500 group">
+            <i class="fas fa-redo group-hover:rotate-180 transition-transform duration-500"></i>
+        </button>
+    </div>
+
+    <script>
+        // --- DATA & STATE ---
+        const initialData = {
+            customers: ['Adnan', 'Sony itwari', 'Shobraj', 'mohan', 'Pavan', 'Aanand', 'KGN', 'Dhiraj Lodhikheda', 'Lucky', 'Kashif'],
+            merchants: ['ravi tadas', 'pankaj bavnani', 'haji', 'mahavir', 'kartik cold'],
+            staff: ['sanju', 'dinesh', 'deva', 'ajju', 'nikita', 'badu', 'girdhari'],
+            items: ['Chana', 'Kani', 'Chilta', 'Chura', 'Bardana 1no', 'Bardana 2no', 'Katta', 'Supari Lali'],
+            sales: [], purchase: [], salary: [],
+            stock: { "Chana": 1000, "Kani": 500, "Bardana 1no": 100, "Supari Lali": 200 }
+        };
+
+        let db = JSON.parse(localStorage.getItem('shubham_erp_final_v5')) || initialData;
+        let salesCart = [];
+        let purchaseCart = [];
+        let lang = 'en';
+        let lastValue = ""; // Track for backspace handling
+
+        // --- CORE FUNCTIONS ---
+        function save() {
+            localStorage.setItem('shubham_erp_final_v5', JSON.stringify(db));
+            refreshUI();
+        }
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page-view').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active', 'active-sale', 'active-purchase'));
+            
+            document.getElementById('page-' + pageId).classList.remove('hidden');
+            const link = document.getElementById('link-' + pageId);
+            if (pageId === 'sales') link.classList.add('active-sale');
+            else if (pageId === 'purchase') link.classList.add('active-purchase');
+            else link.classList.add('active');
+            
+            refreshUI();
+        }
+
+        function getUnit(name) {
+            const n = name.toLowerCase();
+            return (n.includes('bardana') || n.includes('katta')) ? 'Pcs' : 'Kg';
+        }
+
+        // SMART WEIGHT ENTRY (Auto Dot & Space)
+        function handleSmartWeightEntry(el) {
+            let val = el.value;
+            
+            // Check if user is backspacing (current length < last length)
+            if (val.length < lastValue.length) {
+                lastValue = val;
+                updateBardanaDisplay(el.id.startsWith('s') ? 'sales' : 'purchase');
+                return; 
+            }
+
+            let parts = val.split(/\s+/);
+            let current = parts[parts.length - 1];
+
+            // Auto Dot: If 2 digits typed (e.g. 71), add dot (71.)
+            if (current.length === 2 && !current.includes('.')) {
+                val += ".";
+            }
+            // Auto Space: If it matches 00.0 (e.g. 71.5), add space
+            else if (current.match(/^\d{2,3}\.\d$/)) {
+                val += " ";
+            }
+
+            el.value = val;
+            lastValue = val;
+            updateBardanaDisplay(el.id.startsWith('s') ? 'sales' : 'purchase');
+        }
+
+        function updateBardanaDisplay(type) {
+            const prefix = type === 'sales' ? 's-' : 'p-';
+            const weightText = document.getElementById(`${prefix}weights-input`).value.trim();
+            const count = weightText === "" ? 0 : weightText.split(/\s+/).length;
+            document.getElementById(`${prefix}auto-bardana-display`).innerText = `${count} Kg`;
+        }
+
+        function addToCart(type) {
+            const prefix = type === 'sales' ? 's-' : 'p-';
+            const item = document.getElementById(`${prefix}item-select`).value;
+            const weightText = document.getElementById(`${prefix}weights-input`).value.trim();
+            const rate = parseFloat(document.getElementById(`${prefix}rate-input`).value);
+
+            if (!weightText || isNaN(rate)) return alert("Sahi vazan aur rate dalo!");
+
+            const weights = weightText.split(/\s+/).map(Number);
+            if (weights.some(isNaN)) return alert("Weights format sahi nahi hai!");
+
+            // Auto Bardana logic: 1kg per bag/weight entry
+            const bardana = weights.length; 
+            const rawWt = weights.reduce((a, b) => a + b, 0);
+            const netWt = rawWt - bardana;
+            const amount = netWt * rate;
+
+            const entry = { id: Date.now(), item, qty: weights.length, weights, rawWt, bardana, netWt, rate, amount };
+            
+            if (type === 'sales') salesCart.push(entry);
+            else purchaseCart.push(entry);
+
+            // CLEAR FIELDS AFTER ADDING
+            document.getElementById(`${prefix}weights-input`).value = '';
+            document.getElementById(`${prefix}rate-input`).value = '';
+            updateBardanaDisplay(type);
+            renderCart(type);
+        }
+
+        function renderCart(type) {
+            const prefix = type === 'sales' ? 's-' : 'p-';
+            const tbody = document.getElementById(`${type}-cart-body`);
+            const notesEl = document.getElementById(`${type}-notes`);
+            const cart = type === 'sales' ? salesCart : purchaseCart;
+            
+            tbody.innerHTML = '';
+            let subtotal = 0;
+            let totalBags = 0;
+
+            cart.forEach(c => {
+                subtotal += c.amount;
+                totalBags += c.qty;
+                tbody.innerHTML += `
+                    <tr class="group">
+                        <td class="py-4 px-2 uppercase font-bold text-slate-800">${c.item}
+                            <div class="text-[8px] font-normal italic opacity-40 mt-1">[${c.weights.join(', ')}] Total: ${c.rawWt.toFixed(2)} - Bardana Minus: ${c.bardana}kg</div>
+                        </td>
+                        <td class="text-center">${c.qty}</td>
+                        <td class="text-center">${c.netWt.toFixed(2)}</td>
+                        <td class="text-center">${c.rate.toFixed(2)}</td>
+                        <td class="text-right">₹${c.amount.toFixed(2)}</td>
+                        <td class="no-print text-right"><button onclick="deleteItem('${type}', ${c.id})" class="text-red-300 hover:text-red-600 transition"><i class="fas fa-trash"></i></button></td>
+                    </tr>`;
+            });
+
+            // Auto-Note in Bill
+            if(totalBags > 0) {
+                notesEl.innerHTML = `* Note: Total ${totalBags} nags entered. Bardana deducted at 1kg per nag automatically.`;
+            } else {
+                notesEl.innerHTML = "";
+            }
+
+            updateBillTotals(type, subtotal);
+        }
+
+        function updateBillTotals(type, currentSubtotal = null) {
+            const prefix = type === 'sales' ? 's-' : 'p-';
+            const cart = type === 'sales' ? salesCart : purchaseCart;
+            
+            let subtotal = currentSubtotal !== null ? currentSubtotal : cart.reduce((acc, i) => acc + i.amount, 0);
+            const packing = parseFloat(document.getElementById(`${prefix}packing-input`).value || 0);
+            const bhada = parseFloat(document.getElementById(`${prefix}bhada-input`).value || 0);
+
+            document.getElementById(`${prefix}sub-total`).innerText = `₹${subtotal.toFixed(2)}`;
+            
+            if(type === 'sales') {
+                document.getElementById('s-packing-total').innerText = `₹${packing.toFixed(2)}`;
+                document.getElementById('s-bhada-total').innerText = `₹${bhada.toFixed(2)}`;
+                document.getElementById('s-grand-total').innerText = `₹${(subtotal + packing + bhada).toFixed(2)}`;
+                document.getElementById('s-bill-client').innerText = document.getElementById('s-client-select').value;
+                document.getElementById('s-bill-date').innerText = new Date().toLocaleDateString('en-GB');
+            } else {
+                document.getElementById('p-other-total').innerText = `₹${packing.toFixed(2)}`;
+                document.getElementById('p-bhada-total').innerText = `₹${bhada.toFixed(2)}`;
+                document.getElementById('p-grand-total').innerText = `₹${(subtotal + packing + bhada).toFixed(2)}`;
+                document.getElementById('p-bill-merchant').innerText = document.getElementById('p-merchant-select').value;
+                document.getElementById('p-bill-date').innerText = new Date().toLocaleDateString('en-GB');
+            }
+        }
+
+        function deleteItem(type, id) {
+            if (type === 'sales') salesCart = salesCart.filter(i => i.id !== id);
+            else purchaseCart = purchaseCart.filter(i => i.id !== id);
+            renderCart(type);
+        }
+
+        function finalizeBill(type) {
+            const cart = type === 'sales' ? salesCart : purchaseCart;
+            if (cart.length === 0) return alert("Cart khali hai!");
+            
+            const total = parseFloat(document.getElementById(`${type === 'sales' ? 's' : 'p'}-grand-total`).innerText.replace('₹', ''));
+            const party = type === 'sales' ? document.getElementById('s-client-select').value : document.getElementById('p-merchant-select').value;
+            
+            const record = { id: Date.now(), date: new Date().toLocaleDateString('en-GB'), party, total, type };
+            
+            if (type === 'sales') db.sales.push(record);
+            else db.purchase.push(record);
+
+            cart.forEach(c => {
+                const unit = getUnit(c.item);
+                const qtyVal = unit === 'Pcs' ? c.qty : c.netWt;
+                db.stock[c.item] = (db.stock[c.item] || 0) + (type === 'purchase' ? qtyVal : -qtyVal);
+            });
+
+            save();
+            const element = document.getElementById(`${type}-print-area`);
+            html2pdf().from(element).set({ margin: 1, filename: `${type}_${party}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' } }).save();
+            
+            alert(`${type === 'sales' ? 'Sale' : 'Purchase'} Saved!`);
+            location.reload();
+        }
+
+        function refreshUI() {
+            const fill = (id, list) => {
+                const el = document.getElementById(id);
+                if(el) el.innerHTML = list.map(i => `<option value="${i}">${i}</option>`).join('');
+            }
+            fill('s-client-select', db.customers);
+            fill('p-merchant-select', db.merchants);
+            fill('s-item-select', db.items);
+            fill('p-item-select', db.items);
+            fill('st-n-select', db.staff);
+            fill('inv-i-select', db.items);
+
+            const sVal = db.sales.reduce((a, b) => a + b.total, 0);
+            const pVal = db.purchase.reduce((a, b) => a + b.total, 0);
+            const salVal = db.salary.reduce((a, b) => a + b.amt, 0);
+            document.getElementById('sum-sales').innerText = `₹${sVal.toLocaleString()}`;
+            document.getElementById('sum-purchase').innerText = `₹${pVal.toLocaleString()}`;
+            document.getElementById('sum-cash').innerText = `₹${(sVal - pVal).toLocaleString()}`;
+            document.getElementById('sum-staff').innerText = `₹${salVal.toLocaleString()}`;
+
+            const grid = document.getElementById('inventory-grid');
+            grid.innerHTML = '';
+            for (let name in db.stock) {
+                const unit = getUnit(name);
+                grid.innerHTML += `<div class="glass-card p-4 text-center group hover:border-blue-300 transition-all">
+                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest group-hover:text-blue-500">${name}</p>
+                    <p class="text-xl font-black italic ${db.stock[name] < 50 ? 'text-red-500' : 'text-slate-800'}">${db.stock[name].toFixed(2)} <span class="text-[10px] font-normal opacity-50">${unit}</span></p>
+                </div>`;
+            }
+
+            const log = document.getElementById('recent-log');
+            log.innerHTML = [...db.sales, ...db.purchase].sort((a,b)=>b.id - a.id).slice(0, 8).map(x => `
+                <div class="flex justify-between items-center p-3 hover:bg-slate-50 rounded-xl transition cursor-default">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 ${x.type === 'sales' ? 'bg-green-50 text-green-500' : 'bg-orange-50 text-orange-500'} rounded-full flex items-center justify-center font-bold text-xs uppercase">${x.type[0]}</div>
+                        <div><p class="font-bold text-sm uppercase italic text-slate-800">${x.party}</p><p class="text-[9px] text-slate-300 font-bold">${x.date}</p></div>
+                    </div>
+                    <p class="font-black text-slate-900">₹${x.total.toLocaleString()}</p>
+                </div>
+            `).join('');
+
+            document.getElementById('salary-body').innerHTML = db.salary.slice(0, 10).map(s => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="p-5 uppercase italic text-slate-700">${s.name}</td>
+                    <td class="p-5 text-purple-600 font-bold">₹${s.amt.toLocaleString()}</td>
+                    <td class="p-5 text-slate-400 font-normal italic text-xs">${s.rem}</td>
+                    <td class="p-5 text-right text-[10px] text-slate-300 uppercase">${s.date}</td>
+                </tr>
+            `).join('');
+        }
+
+        function addNew(type) {
+            const name = prompt(`Enter new ${type.slice(0, -1)} name:`);
+            if (name) { if (type === 'items') db.stock[name] = 0; db[type].push(name); save(); }
+        }
+
+        function submitSalary() {
+            const name = document.getElementById('st-n-select').value;
+            const amt = parseFloat(document.getElementById('st-a-input').value);
+            const rem = document.getElementById('st-r-input').value;
+            if (!amt) return alert("Amount dalo!");
+            db.salary.unshift({ name, amt, rem, date: new Date().toLocaleDateString('en-GB') });
+            document.getElementById('st-a-input').value = '';
+            document.getElementById('st-r-input').value = '';
+            save();
+        }
+
+        function adjustInventory() {
+            const item = document.getElementById('inv-i-select').value;
+            const qty = parseFloat(document.getElementById('inv-q-input').value);
+            const mode = document.getElementById('inv-m-select').value;
+            if (!qty) return;
+            db.stock[item] = mode === 'add' ? (db.stock[item] || 0) + qty : (db.stock[item] || 0) - qty;
+            document.getElementById('inv-q-input').value = '';
+            save(); alert("Stock Updated!");
+        }
+
+        function toggleLang() {
+            lang = lang === 'en' ? 'hi' : 'en';
+            document.getElementById('lang-btn-text').innerText = lang === 'en' ? 'Switch to हिन्दी' : 'Switch to English';
+            document.querySelectorAll('[data-en]').forEach(el => el.innerText = el.getAttribute('data-' + lang));
+            refreshUI();
+        }
+
+        function resetSystem() { if (confirm("Dangerous! Poora data delete ho jayega. Continue?")) { localStorage.clear(); location.reload(); } }
+        function clearCart(type) { if(confirm("Clear current cart?")) { if(type==='sales') salesCart=[]; else purchaseCart=[]; renderCart(type); }}
+
+        window.onload = () => { refreshUI(); };
+    </script>
+</body>
+</html>
